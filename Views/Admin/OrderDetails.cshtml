@@ -1,0 +1,69 @@
+﻿@model FurniApp.Models.Order
+@{
+    ViewData["Title"] = "Order Details";
+    ViewData["BodyClass"] = "admin-page";
+    Layout = "_AdminLayout";
+}
+
+
+<div class="container mt-5">
+    <h2 class="mb-4 text-center">Order Details — #@Model.Id</h2>
+
+    <div class="card p-4 mb-4">
+        <h5>Customer Information</h5>
+        <p><strong>Name:</strong> @Model.FullName</p>
+        <p><strong>Email:</strong> @Model.Email</p>
+        <p><strong>Phone:</strong> @Model.Phone</p>
+        <p><strong>Address:</strong> @Model.Address</p>
+        <p><strong>Country:</strong> @Model.Country</p>
+    </div>
+
+    <div class="card p-4 mb-4">
+        <h5>Order Information</h5>
+        <p><strong>Date:</strong> @Model.OrderDate.ToString("yyyy-MM-dd HH:mm")</p>
+        <p><strong>Total:</strong> $@Model.Total.ToString("F2")</p>
+        <p>
+            <strong>User Account:</strong>
+            <a href="@Url.Action("UserDetails", "Admin", new { id = Model.UserId })" class="fw-semibold text-decoration-none">
+                @Model.User?.Username
+            </a>
+        </p>
+    </div>
+
+    <div class="card p-4 mb-4">
+        <h5>Items in Order</h5>
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Product Title</th>
+                    <th>Quantity</th>
+                    <th>Price</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td>@item.Title</td>
+                        <td>@item.Quantity</td>
+                        <td>$@item.Price.ToString("F2")</td>
+                        <td>$@((item.Price * item.Quantity).ToString("F2"))</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3" class="text-end fw-bold">Total:</td>
+                    <td class="fw-bold">
+                        $@Model.Items.Sum(i => i.Price * i.Quantity).ToString("F2")
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="text-center mt-4">
+        <a href="@Url.Action("Orders", "Admin")" class="btn btn-secondary">← Back to Orders</a>
+    </div>
+</div>

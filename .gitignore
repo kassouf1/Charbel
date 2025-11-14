@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+wwwroot/images/*
+*.user
+*.suo
+*.tmp
+*.log

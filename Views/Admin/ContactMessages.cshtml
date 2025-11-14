@@ -1,0 +1,47 @@
+﻿@model IEnumerable<FurniApp.Models.ContactMessage>
+@{
+    ViewData["Title"] = "Contact Messages";
+    Layout = "_AdminLayout";
+}
+
+<div class="container mt-5">
+    <h2 class="mb-4 text-center">📩 Contact Messages</h2>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info text-center">No messages yet.</div>
+    }
+    else
+    {
+        <table class="table table-bordered table-hover shadow-sm">
+            <thead class="table-dark">
+                <tr>
+                    <th>#</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Message</th>
+                    <th>Date Sent</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in Model)
+                {
+                    <tr>
+                        <td>@m.Id</td>
+                        <td>@m.FirstName @m.LastName</td>
+                        <td>@m.Email</td>
+                        <td>@(m.Message.Length > 50 ? m.Message.Substring(0, 50) + "..." : m.Message)</td>
+                        <td>@m.DateSent.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>
+                            <a asp-action="ViewMessage" asp-route-id="@m.Id" class="btn btn-sm btn-primary">View</a>
+                            <form asp-action="DeleteMessage" asp-route-id="@m.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

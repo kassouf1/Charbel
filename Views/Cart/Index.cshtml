@@ -1,0 +1,216 @@
+﻿@model List<FurniApp.Models.CartItem>
+@{
+    ViewData["Title"] = "Cart";
+    Layout = "_Layout";
+}
+
+<div class="hero">
+    <div class="container">
+        <div class="row justify-content-between">
+            <div class="col-lg-5">
+                <div class="intro-excerpt">
+                    <h1>Cart</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="untree_co-section before-footer-section">
+    <div class="container">
+        <div class="row mb-5">
+            <div class="site-blocks-table">
+                <table class="table" id="cartTable">
+                    <thead>
+                        <tr>
+                            <th class="product-thumbnail">Image</th>
+                            <th class="product-name">Product</th>
+                            <th class="product-price">Price</th>
+                            <th class="product-quantity">Quantity</th>
+                            <th class="product-total">Total</th>
+                            <th class="product-remove">Remove</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center">Your cart is empty.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @for (int i = 0; i < Model.Count; i++)
+                            {
+                                <tr data-productid="@Model[i].ProductId" data-price="@Model[i].Price">
+                                    <td class="product-thumbnail">
+                                        <img src="~/images/@Model[i].ProductImage" alt="@Model[i].Title"
+                                             class="img-fluid" style="width:80px; height:80px; object-fit:cover;"
+                                             onerror="this.src='/images/default.png'">
+                                    </td>
+                                    <td class="product-name">
+                                        <h2 class="h5 text-black">@Model[i].Title</h2>
+                                    </td>
+                                    <td class="price">$@Model[i].Price</td>
+                                    <td>
+                                        <div class="input-group mb-3 d-flex align-items-center quantity-container" style="max-width: 120px;">
+                                            <div class="input-group-prepend">
+                                                <button type="button" class="btn btn-outline-black decrease">&minus;</button>
+                                            </div>
+                                            <input type="text" class="form-control text-center quantity-input"
+                                                   value="@Model[i].Quantity" readonly>
+                                            <div class="input-group-append">
+                                                <button type="button" class="btn btn-outline-black increase">&plus;</button>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="product-total-cell">$@(Model[i].Price * Model[i].Quantity)</td>
+                                    <td>
+                                        <form method="post" asp-controller="Cart" asp-action="Remove">
+                                            <input type="hidden" name="ProductId" value="@Model[i].ProductId" />
+                                            <button class="btn btn-black btn-sm">X</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="row mb-5">
+                    <div class="col-md-6 mb-3 mb-md-0">
+                        <button type="button" id="updateCartBtn" class="btn btn-black btn-sm btn-block">
+                            Update Cart
+                        </button>
+                    </div>
+                    <div class="col-md-6">
+                        <a asp-controller="Shop" asp-action="Index" class="btn btn-outline-black btn-sm btn-block">
+                            Continue Shopping
+                        </a>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <label class="text-black h4" for="coupon">Coupon</label>
+                        <p>Enter your coupon code if you have one.</p>
+                    </div>
+                    <div class="col-md-8 mb-3 mb-md-0">
+                        <input type="text" class="form-control py-3" id="coupon" placeholder="Coupon Code">
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-black">Apply Coupon</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 pl-5">
+                <div class="row justify-content-end">
+                    <div class="col-md-7">
+                        <div class="row">
+                            <div class="col-md-12 text-right border-bottom mb-5">
+                                <h3 class="text-black h4 text-uppercase">Cart Totals</h3>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <span class="text-black">Subtotal</span>
+                            </div>
+                            <div class="col-md-6 text-right">
+                                <strong class="text-black" id="subtotal">$0.00</strong>
+                            </div>
+                        </div>
+                        <div class="row mb-5">
+                            <div class="col-md-6">
+                                <span class="text-black">Total</span>
+                            </div>
+                            <div class="col-md-6 text-right">
+                                <strong class="text-black" id="total">$0.00</strong>
+                            </div>
+                        </div>
+
+                        @if (User.Identity.IsAuthenticated)
+                        {
+                            <a asp-controller="Checkout" asp-action="Index" class="btn btn-black btn-lg py-3 btn-block">
+                                Proceed To Checkout
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Account" asp-action="Login" class="btn btn-outline-black btn-lg py-3 btn-block">
+                                Sign In to Checkout
+                            </a>
+                            <p class="text-muted text-center mt-2">You must be signed in to complete your purchase.</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const updateBtn = document.getElementById('updateCartBtn');
+
+            const recalcTotals = () => {
+                let subtotal = 0;
+                document.querySelectorAll('#cartTable tbody tr').forEach(row => {
+                    const price = parseFloat(row.dataset.price);
+                    const qty = parseInt(row.querySelector('.quantity-input').value);
+                    const totalCell = row.querySelector('.product-total-cell');
+                    const rowTotal = price * qty;
+                    totalCell.textContent = '$' + rowTotal.toFixed(2);
+                    subtotal += rowTotal;
+                });
+                document.getElementById('subtotal').textContent = '$' + subtotal.toFixed(2);
+                document.getElementById('total').textContent = '$' + subtotal.toFixed(2);
+            };
+
+            // only modify quantity in UI (not DB yet)
+            document.querySelectorAll('.increase, .decrease').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const input = btn.closest('tr').querySelector('.quantity-input');
+                    let value = parseInt(input.value);
+                    if (btn.classList.contains('increase')) value++;
+                    else value = Math.max(1, value - 1);
+                    input.value = value;
+                });
+            });
+
+            // when clicking Update Cart — send all quantities to backend
+            updateBtn.addEventListener('click', () => {
+                const rows = document.querySelectorAll('#cartTable tbody tr');
+                const updates = [];
+                rows.forEach(row => {
+                    const id = row.dataset.productid;
+                    const qty = row.querySelector('.quantity-input').value;
+                    updates.push({ ProductId: id, Quantity: qty });
+                });
+
+                fetch('/Cart/UpdateCart', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updates)
+                })
+                .then(res => {
+                    if (res.ok) {
+                        recalcTotals();
+                        alert('Cart updated successfully!');
+                    } else {
+                        alert('Failed to update cart.');
+                    }
+                })
+                .catch(err => console.error(err));
+            });
+
+            recalcTotals();
+        });
+    </script>
+}

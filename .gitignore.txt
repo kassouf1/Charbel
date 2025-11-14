@@ -1,0 +1,34 @@
+# Ignore Visual Studio files
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build folders
+bin/
+obj/
+
+# Logs
+*.log
+
+# Publish outputs
+*.publish/
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+
+# Resharper / Rider
+_ReSharper*/
+*.DotSettings.user
+
+# ASP.NET Core
+appsettings.Local.json
+appsettings.Secret.json

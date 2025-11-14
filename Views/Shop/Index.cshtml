@@ -1,0 +1,82 @@
+﻿@model List<FurniApp.Models.Product>
+
+@{
+    ViewData["Title"] = "Shop";
+    Layout = "_Layout";
+}
+
+<!-- Inline CSS for product consistency -->
+<style>
+    .product-image, .product-thumbnail {
+        width: 100%;
+        height: 250px;
+        object-fit: contain;
+        display: block;
+        margin: 0 auto;
+        background-color: #f8f8f8;
+        padding: 8px;
+        border-radius: 6px;
+    }
+
+    .product-item {
+        text-align: left;
+        padding: 0;
+        border: none;
+        background: none;
+    }
+
+    .product-title {
+        margin-top: 10px;
+        font-size: 1rem;
+        color: #222;
+    }
+
+    .product-price {
+        display: block;
+        margin-top: 6px;
+        font-weight: 700;
+    }
+</style>
+
+<!-- Start Hero Section -->
+<div class="hero">
+    <div class="container">
+        <div class="row justify-content-between">
+            <div class="col-lg-5">
+                <div class="intro-excerpt">
+                    <h1>Shop</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- End Hero Section -->
+<!-- Products Section -->
+<div class="untree_co-section product-section before-footer-section">
+    <div class="container">
+        <div class="row">
+            @foreach (var product in Model)
+            {
+                <div class="col-12 col-md-4 col-lg-3 mb-5">
+                    <form method="post" asp-controller="Cart" asp-action="Add">
+                        <input type="hidden" name="ProductId" value="@product.Id" />
+                        <input type="hidden" name="Title" value="@product.Title" />
+                        <input type="hidden" name="Price" value="@product.Price" />
+
+                        <button type="submit" class="product-item" style="text-align:left;">
+                            <div class="product-image-wrapper">
+                                <img src="~/images/@product.Image" alt="@product.Title" class="product-image" />
+                            </div>
+                            <h3 class="product-title">@product.Title</h3>
+                            <strong class="product-price">$@product.Price</strong>
+                            <span class="icon-cross">
+                                <img src="~/images/cross.svg" class="img-fluid">
+                            </span>
+                        </button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+

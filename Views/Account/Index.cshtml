@@ -1,0 +1,22 @@
+﻿@{
+    ViewData["Title"] = "My Account";
+}
+
+<div class="container mt-5">
+    <h1 class="mb-4 text-center">My Account</h1>
+
+    <div class="d-flex justify-content-center gap-3">
+        <a asp-controller="Account" asp-action="Login" class="btn btn-primary px-4 py-2">Login</a>
+        <a asp-controller="Account" asp-action="Register" class="btn btn-outline-primary px-4 py-2">Register</a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success mt-3">@TempData["Success"]</div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger mt-3">@TempData["Error"]</div>
+    }
+</div>

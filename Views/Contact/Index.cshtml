@@ -1,0 +1,147 @@
+﻿@model FurniApp.Models.ContactMessage
+@{
+    ViewData["Title"] = "Contact";
+    Layout = "_Layout";
+}
+
+<!-- Start Hero Section -->
+<div class="hero">
+    <div class="container">
+        <div class="row justify-content-between">
+            <div class="col-lg-5">
+                <div class="intro-excerpt">
+                    <h1>Contact</h1>
+                    <p class="mb-4">
+                        Donec vitae odio quis nisl dapibus malesuada. Nullam ac aliquet velit.
+                        Aliquam vulputate velit imperdiet dolor tempor tristique.
+                    </p>
+                    <p>
+                        <a href="#" class="btn btn-secondary me-2">Shop Now</a>
+                        <a href="#" class="btn btn-white-outline">Explore</a>
+                    </p>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="hero-img-wrap">
+                    <img src="~/images/couch.png" class="img-fluid" alt="Couch" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- End Hero Section -->
+<!-- Start Contact Form -->
+<div class="untree_co-section">
+    <div class="container">
+        <div class="block">
+            <div class="row justify-content-center">
+                <div class="col-md-8 col-lg-8 pb-4">
+
+                    <!-- Contact Info -->
+                    <div class="row mb-5">
+                        <div class="col-lg-4">
+                            <div class="service no-shadow d-flex align-items-center link horizontal active">
+                                <div class="service-icon color-1 mb-4">
+                                    <img src="~/images/location.png width="24" alt="Location" />
+                                </div>
+                                <div class="service-contents">
+                                    <p>43 Raymouth Rd. Baltemoer, London 3910</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="service no-shadow d-flex align-items-center link horizontal active">
+                                <div class="service-icon color-1 mb-4">
+                                    <img src="~/images/envelope-outline.svg" width="24" alt="Email" />
+                                </div>
+                                <div class="service-contents">
+                                    <p>info@yourdomain.com</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="service no-shadow d-flex align-items-center link horizontal active">
+                                <div class="service-icon color-1 mb-4">
+                                    <img src="~/images/phone-call.png" width="24" alt="Phone" />
+                                </div>
+                                <div class="service-contents">
+                                    <p>+1 294 3925 3939</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- End Contact Info -->
+                    <!-- Contact Form -->
+                    <form asp-action="Index" asp-controller="Contact" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="form-group">
+                                    <label class="text-black" asp-for="FirstName"></label>
+                                    <input asp-for="FirstName" class="form-control" required />
+                                    <span asp-validation-for="FirstName" class="text-danger"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-6">
+                                <div class="form-group">
+                                    <label class="text-black" asp-for="LastName"></label>
+                                    <input asp-for="LastName" class="form-control" />
+                                    <span asp-validation-for="LastName" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="text-black" asp-for="Email"></label>
+
+                            @if (User.Identity.IsAuthenticated)
+                            {
+                                <!-- Pre-fill with user's email and make it readonly -->
+                                <input asp-for="Email"
+                                       class="form-control"
+                                       value="@User.Identity.Name"
+                                       readonly />
+                            }
+                            else
+                            {
+                                <!-- Normal editable field if user not signed in -->
+                                <input asp-for="Email"
+                                       class="form-control"
+                                       required />
+                            }
+
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-5">
+                            <label class="text-black" asp-for="Message"></label>
+                            <textarea asp-for="Message" class="form-control" cols="30" rows="5" required></textarea>
+                            <span asp-validation-for="Message" class="text-danger"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary-hover-outline">Send Message</button>
+                    </form>
+
+                    <!-- Alerts -->
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success mt-4">@TempData["Success"]</div>
+                    }
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger mt-4">@TempData["Error"]</div>
+                    }
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- End Contact Form -->
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

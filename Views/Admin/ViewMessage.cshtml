@@ -1,0 +1,21 @@
+﻿@model FurniApp.Models.ContactMessage
+@{
+    ViewData["Title"] = "View Message";
+    Layout = "_AdminLayout";
+}
+
+<div class="container mt-5">
+    <h2 class="mb-4 text-center">📨 View Message</h2>
+
+    <div class="card shadow p-4">
+        <p><strong>First Name:</strong> @Model.FirstName</p>
+        <p><strong>Last Name:</strong> @Model.LastName</p>
+        <p><strong>Email:</strong> @Model.Email</p>
+        <p><strong>Date Sent:</strong> @Model.DateSent.ToString("yyyy-MM-dd HH:mm")</p>
+        <hr />
+        <p><strong>Message:</strong></p>
+        <p>@Model.Message</p>
+
+        <a asp-action="ContactMessages" class="btn btn-secondary mt-3">Back to Messages</a>
+    </div>
+</div>

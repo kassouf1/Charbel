@@ -1,0 +1,37 @@
+﻿@model IEnumerable<FurniApp.Models.UserAccount>
+@{
+    ViewData["Title"] = "Manage Users";
+    ViewData["BodyClass"] = "admin-page";
+    Layout = "_AdminLayout";
+}
+
+<div class="container mt-5">
+    <h2 class="mb-4 text-center">Registered Users</h2>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info text-center">No registered users found.</div>
+    }
+    else
+    {
+        <table class="table table-bordered text-center align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model)
+                {
+                    <tr>
+                        <td>@user.Id</td>
+                        <td>@user.Username</td>
+                        <td>@user.Email</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

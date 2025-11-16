@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.AspNetCore.Http;
 using System;
+using System.Security.Claims;
 
 namespace FurniApp.Controllers
 {
@@ -21,10 +22,8 @@ namespace FurniApp.Controllers
         {
             List<CartItem> cart;
 
-            if (User.Identity.IsAuthenticated)
+            if (User.Identity.IsAuthenticated && TryGetUserAccountId(out var userId))
             {
-                int userId = int.Parse(User.Claims.First(c => c.Type == "UserId").Value);
-
                 cart = _context.CartItems
                     .Where(c => c.UserAccountId == userId)
                     .Select(c => new CartItem
@@ -57,9 +56,8 @@ namespace FurniApp.Controllers
         [HttpPost]
         public IActionResult Add(int ProductId, string Title, decimal Price)
         {
-            if (User.Identity.IsAuthenticated)
+            if (User.Identity.IsAuthenticated && TryGetUserAccountId(out var userId))
             {
-                int userId = int.Parse(User.Claims.First(c => c.Type == "UserId").Value);
                 var existing = _context.CartItems.FirstOrDefault(x => x.ProductId == ProductId && x.UserAccountId == userId);
 
                 if (existing != null)
@@ -95,9 +93,8 @@ namespace FurniApp.Controllers
         [HttpPost]
         public IActionResult Remove(int ProductId)
         {
-            if (User.Identity.IsAuthenticated)
+            if (User.Identity.IsAuthenticated && TryGetUserAccountId(out var userId))
             {
-                int userId = int.Parse(User.Claims.First(c => c.Type == "UserId").Value);
                 var item = _context.CartItems.FirstOrDefault(x => x.ProductId == ProductId && x.UserAccountId == userId);
                 if (item != null)
                 {
@@ -115,13 +112,11 @@ namespace FurniApp.Controllers
             return RedirectToAction("Index");
         }
 
-        // -------------------- UPDATE QUANTITY (single + / - click) --------------------
         [HttpPost]
         public IActionResult UpdateQuantity(int ProductId, string action)
         {
-            if (User.Identity.IsAuthenticated)
+            if (User.Identity.IsAuthenticated && TryGetUserAccountId(out var userId))
             {
-                int userId = int.Parse(User.Claims.First(c => c.Type == "UserId").Value);
                 var item = _context.CartItems.FirstOrDefault(x => x.ProductId == ProductId && x.UserAccountId == userId);
                 if (item != null)
                 {
@@ -145,16 +140,14 @@ namespace FurniApp.Controllers
             return RedirectToAction("Index");
         }
 
-        // -------------------- UPDATE CART (called when clicking Update Cart button) --------------------
         [HttpPost]
         public IActionResult UpdateCart([FromBody] List<CartItem> updatedItems)
         {
             if (updatedItems == null || !updatedItems.Any())
                 return BadRequest();
 
-            if (User.Identity.IsAuthenticated)
+            if (User.Identity.IsAuthenticated && TryGetUserAccountId(out var userId))
             {
-                int userId = int.Parse(User.Claims.First(c => c.Type == "UserId").Value);
                 var userCart = _context.CartItems.Where(c => c.UserAccountId == userId).ToList();
 
                 foreach (var updated in updatedItems)
@@ -163,7 +156,6 @@ namespace FurniApp.Controllers
                     if (item != null)
                     {
                         item.Quantity = updated.Quantity;
-                        // If your prices change with quantity, adjust here
                     }
                 }
 
@@ -188,13 +180,19 @@ namespace FurniApp.Controllers
             return Ok();
         }
 
+        private bool TryGetUserAccountId(out int userAccountId)
+        {
+            userAccountId = 0;
+            var userIdClaim = User.FindFirstValue("UserId");
+            return int.TryParse(userIdClaim, out userAccountId);
+        }
+
         public IActionResult ThankYou()
         {
             return View();
         }
     }
 
-    // -------------------- SESSION EXTENSIONS --------------------
     public static class SessionExtensions
     {
         public static void SetObjectAsJson(this ISession session, string key, object value) =>

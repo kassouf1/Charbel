@@ -22,5 +22,9 @@ namespace FurniApp.Models
         [StringLength(100, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters")]
         public string Password { get; set; }
 
+        [Required]
+        [StringLength(450)]
+        public string IdentityUserId { get; set; }
+
     }
 }

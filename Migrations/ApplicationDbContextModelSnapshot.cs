@@ -270,6 +270,11 @@ namespace FurniApp.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("IdentityUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("Password")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -283,6 +288,16 @@ namespace FurniApp.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("UserAccounts");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Email = "admin@admin.com",
+                            IdentityUserId = "1",
+                            Password = "AQAAAAIAAYagAAAAEIlHpT01yX9oUht3FJcOs0xAY5Vuf1n+tppcTFcEkHA1hOr/rBB96PqS0N5/gtFMoQ==",
+                            Username = "Admin"
+                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -414,15 +429,15 @@ namespace FurniApp.Migrations
                         {
                             Id = "1",
                             AccessFailedCount = 0,
-                            ConcurrencyStamp = "91855e57-21fa-4f23-b7ee-770408ef1985",
+                            ConcurrencyStamp = "10367ab3-3cc0-4d9b-acb7-0ba08c9a0af2",
                             Email = "admin@admin.com",
                             EmailConfirmed = true,
                             LockoutEnabled = false,
                             NormalizedEmail = "ADMIN@ADMIN.COM",
                             NormalizedUserName = "ADMIN@ADMIN.COM",
-                            PasswordHash = "AQAAAAIAAYagAAAAEH8DvuABRkxS9aefinVzEPMunorevfReItzQS8cPLQmaSr9OFqdDgvU16CzuU2CwKw==",
+                            PasswordHash = "AQAAAAIAAYagAAAAEIlHpT01yX9oUht3FJcOs0xAY5Vuf1n+tppcTFcEkHA1hOr/rBB96PqS0N5/gtFMoQ==",
                             PhoneNumberConfirmed = false,
-                            SecurityStamp = "2c4dba09-8c83-44af-b102-58a7948a3052",
+                            SecurityStamp = "d54041c3-04ff-41d8-96e2-625d3e7326e6",
                             TwoFactorEnabled = false,
                             UserName = "admin@admin.com"
                         });

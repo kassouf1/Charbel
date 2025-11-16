@@ -1,9 +1,10 @@
 ﻿using FurniApp.Data;
 using FurniApp.Models;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
@@ -14,20 +15,25 @@ namespace FurniApp.Controllers
     public class AccountController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly UserManager<IdentityUser> _userManager;
+        private readonly SignInManager<IdentityUser> _signInManager;
+        private readonly RoleManager<IdentityRole> _roleManager;
 
-        public AccountController(ApplicationDbContext context)
+        public AccountController(
+            ApplicationDbContext context,
+            UserManager<IdentityUser> userManager,
+            SignInManager<IdentityUser> signInManager,
+            RoleManager<IdentityRole> roleManager)
         {
             _context = context;
+            _userManager = userManager;
+            _signInManager = signInManager;
+            _roleManager = roleManager;
         }
 
+        [Authorize]
         public IActionResult Index()
         {
-            if (!User.Identity.IsAuthenticated)
-            {
-                TempData["Error"] = "You must log in before proceeding.";
-                return RedirectToAction("Login", new { returnUrl = "/Checkout/Index" });
-            }
-
             return View();
         }
 
@@ -42,72 +48,94 @@ namespace FurniApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(string email, string password, string returnUrl = null)
         {
-            var user = _context.UserAccounts.FirstOrDefault(u => u.Email == email && u.Password == password);
-            if (user != null)
+            ViewBag.ReturnUrl = returnUrl;
+
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             {
-                var sessionCart = HttpContext.Session.GetObjectFromJson<List<CartItem>>("Cart");
-                if (sessionCart != null && sessionCart.Any())
-                {
-                    foreach (var item in sessionCart)
-                    {
-                        var existing = _context.CartItems.FirstOrDefault(
-                            x => x.ProductId == item.ProductId && x.UserAccountId == user.Id);
-
-                        if (existing != null)
-                        {
-                            existing.Quantity += item.Quantity;
-                        }
-                        else
-                        {
-                            _context.CartItems.Add(new CartItem
-                            {
-                                ProductId = item.ProductId,
-                                Title = item.Title,
-                                Price = item.Price,
-                                Quantity = item.Quantity,
-                                UserAccountId = user.Id
-                            });
-                        }
-                    }
-
-                    HttpContext.Session.Remove("Cart");
-                    _context.SaveChanges();
-                }
-
-                var claims = new List<Claim>
-        {
-            new Claim(ClaimTypes.Name, user.Email),
-            new Claim("UserId", user.Id.ToString())
-        };
-
-                var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-                var authProperties = new AuthenticationProperties { IsPersistent = true };
-
-                await HttpContext.SignInAsync(
-                    CookieAuthenticationDefaults.AuthenticationScheme,
-                    new ClaimsPrincipal(claimsIdentity),
-                    authProperties
-                );
-
-                TempData["Success"] = "Login successful!";
-
-                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-                    return Redirect(returnUrl);
-
-                return RedirectToAction("Index", "Home");
+                TempData["Error"] = "Email and password are required.";
+                return View();
             }
 
-            TempData["Error"] = "Invalid credentials. Try again.";
-            ViewBag.ReturnUrl = returnUrl;
-            return View();
-        }
+            var identityUser = await _userManager.FindByEmailAsync(email);
+            if (identityUser == null)
+            {
+                TempData["Error"] = "Invalid credentials. Try again.";
+                return View();
+            }
 
-        public async Task<IActionResult> Logout()
-        {
-            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            var passwordCheck = await _signInManager.CheckPasswordSignInAsync(identityUser, password, lockoutOnFailure: false);
+            if (!passwordCheck.Succeeded)
+            {
+                TempData["Error"] = "Invalid credentials. Try again.";
+                return View();
+            }
+
+            var userAccount = await _context.UserAccounts.FirstOrDefaultAsync(u => u.IdentityUserId == identityUser.Id);
+            if (userAccount == null)
+            {
+                userAccount = new UserAccount
+                {
+                    Username = identityUser.UserName ?? email,
+                    Email = identityUser.Email ?? email,
+                    Password = identityUser.PasswordHash ?? string.Empty,
+                    IdentityUserId = identityUser.Id
+                };
+
+                _context.UserAccounts.Add(userAccount);
+                await _context.SaveChangesAsync();
+            }
+
+            var sessionCart = HttpContext.Session.GetObjectFromJson<List<CartItem>>("Cart");
+            if (sessionCart != null && sessionCart.Any())
+            {
+                foreach (var item in sessionCart)
+                {
+                    var existing = await _context.CartItems.FirstOrDefaultAsync(
+                        x => x.ProductId == item.ProductId && x.UserAccountId == userAccount.Id);
+
+                    if (existing != null)
+                    {
+                        existing.Quantity += item.Quantity;
+                    }
+                    else
+                    {
+                        _context.CartItems.Add(new CartItem
+                        {
+                            ProductId = item.ProductId,
+                            Title = item.Title,
+                            Price = item.Price,
+                            Quantity = item.Quantity,
+                            UserAccountId = userAccount.Id
+                        });
+                    }
+                }
+
+                HttpContext.Session.Remove("Cart");
+                await _context.SaveChangesAsync();
+            }
+
+            await _signInManager.SignOutAsync();
+            await _signInManager.SignInWithClaimsAsync(
+                identityUser,
+                new AuthenticationProperties { IsPersistent = true },
+                new[] { new Claim("UserId", userAccount.Id.ToString()) });
+
+            TempData["Success"] = "Login successful!";
+
+            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                return Redirect(returnUrl);
+
             return RedirectToAction("Index", "Home");
         }
 
+        [Authorize]
+        public async Task<IActionResult> Logout()
+        {
+            await _signInManager.SignOutAsync();
+            return RedirectToAction("Index", "Home");
+        }
+
+        [HttpGet]
         public IActionResult Register()
         {
             return View();
@@ -115,7 +143,7 @@ namespace FurniApp.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Register(string username, string email, string password)
+        public async Task<IActionResult> Register(string username, string email, string password)
         {
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
             {
@@ -123,23 +151,45 @@ namespace FurniApp.Controllers
                 return View();
             }
 
-            if (_context.UserAccounts.Any(u => u.Email == email))
+            var existingUser = await _userManager.FindByEmailAsync(email);
+            if (existingUser != null)
             {
                 TempData["Error"] = "Email already registered!";
                 return View();
             }
 
-            var user = new UserAccount
+            var identityUser = new IdentityUser
+            {
+                UserName = email,
+                Email = email,
+                EmailConfirmed = true
+            };
+
+            var createResult = await _userManager.CreateAsync(identityUser, password);
+            if (!createResult.Succeeded)
+            {
+                TempData["Error"] = string.Join(" ", createResult.Errors.Select(e => e.Description));
+                return View();
+            }
+
+            if (!await _roleManager.RoleExistsAsync("User"))
+            {
+                await _roleManager.CreateAsync(new IdentityRole("User"));
+            }
+
+            await _userManager.AddToRoleAsync(identityUser, "User");
+
+            _context.UserAccounts.Add(new UserAccount
             {
                 Username = username,
                 Email = email,
-                Password = password
-            };
+                Password = identityUser.PasswordHash ?? string.Empty,
+                IdentityUserId = identityUser.Id
+            });
 
-            _context.UserAccounts.Add(user);
-            _context.SaveChanges();
+            await _context.SaveChangesAsync();
 
-            TempData["Success"] = "Account created successfully!";
+            TempData["Success"] = "Account created successfully! You can now log in.";
             return RedirectToAction("Login");
         }
     }

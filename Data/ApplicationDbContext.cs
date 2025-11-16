@@ -46,7 +46,8 @@ namespace FurniApp.Data
             };
 
             var hasher = new PasswordHasher<IdentityUser>();
-            adminUser.PasswordHash = hasher.HashPassword(adminUser, "admin");
+            var adminPasswordHash = hasher.HashPassword(adminUser, "admin");
+            adminUser.PasswordHash = adminPasswordHash;
 
             modelBuilder.Entity<IdentityRole>().HasData(adminRole);
             modelBuilder.Entity<IdentityUser>().HasData(adminUser);
@@ -54,6 +55,15 @@ namespace FurniApp.Data
             {
                 RoleId = roleId,
                 UserId = adminId
+            });
+
+            modelBuilder.Entity<UserAccount>().HasData(new UserAccount
+            {
+                Id = 1,
+                Username = "Admin",
+                Email = adminUser.Email!,
+                Password = adminPasswordHash,
+                IdentityUserId = adminId
             });
         }
 

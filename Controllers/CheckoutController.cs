@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 
 namespace FurniApp.Controllers
 {
@@ -21,10 +22,8 @@ namespace FurniApp.Controllers
         {
             List<CartItem> cart;
 
-            if (User.Identity.IsAuthenticated)
+            if (User.Identity.IsAuthenticated && TryGetUserAccountId(out var userId))
             {
-                int userId = int.Parse(User.Claims.First(c => c.Type == "UserId").Value);
-
                 cart = _context.CartItems
                     .Where(c => c.UserAccountId == userId).Select(c => new CartItem
                     {
@@ -32,7 +31,7 @@ namespace FurniApp.Controllers
                         Title = c.Title,
                         Price = c.Price,
                         Quantity = c.Quantity,
-                        ProductImage = _context.Products .Where(p => p.Id == c.ProductId).Select(p => p.Image).FirstOrDefault()
+                        ProductImage = _context.Products.Where(p => p.Id == c.ProductId).Select(p => p.Image).FirstOrDefault()
                     })
                     .ToList();
             }
@@ -55,7 +54,7 @@ namespace FurniApp.Controllers
             }
 
             decimal subtotal = cart.Sum(x => x.Price * x.Quantity);
-            decimal total = subtotal; 
+            decimal total = subtotal;
 
             ViewBag.CartItems = cart;
             ViewBag.Subtotal = subtotal;
@@ -70,11 +69,12 @@ namespace FurniApp.Controllers
             List<CartItem> cart;
             int? userId = null;
 
-            if (User.Identity.IsAuthenticated)
+            if (User.Identity.IsAuthenticated && TryGetUserAccountId(out var parsedUserId))
             {
-                userId = int.Parse(User.Claims.First(c => c.Type == "UserId").Value);
-                var user=_context.UserAccounts.FirstOrDefault(u => u.Id == userId);
-                if (user != null) {
+                userId = parsedUserId;
+                var user = _context.UserAccounts.FirstOrDefault(u => u.Id == userId);
+                if (user != null)
+                {
                     order.Email = user.Email;
                 }
                 cart = _context.CartItems
@@ -138,6 +138,13 @@ namespace FurniApp.Controllers
             }
 
             return RedirectToAction("ThankYou", new { orderId = order.Id });
+        }
+
+        private bool TryGetUserAccountId(out int userAccountId)
+        {
+            userAccountId = 0;
+            var userIdClaim = User.FindFirstValue("UserId");
+            return int.TryParse(userIdClaim, out userAccountId);
         }
 
         public IActionResult ThankYou(int orderId)
